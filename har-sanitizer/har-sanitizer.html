@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>HAR sanitizer</title>
+</head>
+<body>
+  <main>
+    <h1>HAR sanitizer</h1>
+    <p>Clean a HAR exported from browser DevTools. The file is processed locally in this tab.</p>
+    <p>Review the output before sharing it with Qdrant Support. Hostnames and timestamps remain visible.</p>
+    <form>
+      <fieldset disabled>
+        <legend>Sanitize a HAR</legend>
+        <p><label>HAR file <input id="har-file" type="file" accept=".har" required></label></p>
+        <p><label><input id="keep-paths" type="checkbox"> Keep URL paths for troubleshooting</label></p>
+        <p>Enable this only if you can review paths for credentials or private identifiers.</p>
+        <button type="submit">Sanitize HAR</button>
+      </fieldset>
+    </form>
+    <p id="status" role="status"></p>
+    <a id="download" download="sanitized.har" hidden>Download sanitized.har</a>
+    <noscript>Enable JavaScript to sanitize the file locally.</noscript>
+  </main>
+  <script>
+    "use strict";
+
+    const protocols = new Set(["http:", "https:", "ws:", "wss:"]);
+    const methods = new Set(["GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH"]);
+    const versions = new Set(["HTTP/1.0", "HTTP/1.1", "HTTP/2", "HTTP/2.0", "HTTP/3", "HTTP/3.0", "h2", "h3"]);
+    const timingNames = ["blocked", "dns", "connect", "send", "wait", "receive", "ssl"];
+
+    function measurement(value) {
+      return Number.isFinite(value) && value >= 0 ? value : -1;
+    }
+
+    function sanitizeHar(input, keepPaths) {
+      if (!Array.isArray(input?.log?.entries) || input.log.entries.length === 0) {
+        throw new Error("The file contains no HAR entries.");
+      }
+
+      const entries = [];
+      for (const entry of input.log.entries) {
+        const request = entry?.request;
+        const response = entry?.response;
+        const started = Date.parse(entry?.startedDateTime);
+        if (typeof request?.url !== "string" || !Number.isFinite(started) ||
+            !Number.isInteger(response?.status) || response.status < 0 || response.status > 599) {
+          throw new Error("Invalid HAR entry.");
+        }
+
+        const url = new URL(request.url);
+        if (!protocols.has(url.protocol)) {
+          continue;
+        }
+
+        // Rebuild the entry from approved fields. Exporter-specific fields may contain
+        // raw request data, including credentials omitted from the standard headers.
+        entries.push({
+          startedDateTime: new Date(started).toISOString(),
+          time: measurement(entry.time),
+          request: {
+            method: methods.has(request.method) ? request.method : "OTHER",
+            url: url.origin + (keepPaths ? url.pathname : "/"),
+            httpVersion: versions.has(request.httpVersion) ? request.httpVersion : "",
+            cookies: [],
+            headers: [],
+            queryString: [],
+            headersSize: measurement(request.headersSize),
+            bodySize: measurement(request.bodySize)
+          },
+          response: {
+            status: response.status,
+            statusText: "",
+            httpVersion: versions.has(response.httpVersion) ? response.httpVersion : "",
+            cookies: [],
+            headers: [],
+            content: {size: Math.max(0, measurement(response.content?.size)), mimeType: ""},
+            redirectURL: "",
+            headersSize: measurement(response.headersSize),
+            bodySize: measurement(response.bodySize)
+          },
+          cache: {},
+          timings: Object.fromEntries(timingNames.map(name => [name, measurement(entry.timings?.[name])]))
+        });
+      }
+
+      if (entries.length === 0) {
+        throw new Error("The file contains no HTTP or WebSocket entries.");
+      }
+
+      return {
+        log: {
+          version: "1.2",
+          creator: {name: "Qdrant Cloud HAR sanitizer", version: "1.0"},
+          entries
+        }
+      };
+    }
+
+    const form = document.querySelector("form");
+    const fields = form.querySelector("fieldset");
+    const input = document.querySelector("#har-file");
+    const paths = document.querySelector("#keep-paths");
+    const status = document.querySelector("#status");
+    const link = document.querySelector("#download");
+
+    function clearResult() {
+      if (link.hasAttribute("href")) {
+        URL.revokeObjectURL(link.href);
+        link.removeAttribute("href");
+      }
+      link.hidden = true;
+      status.textContent = "";
+    }
+
+    form.addEventListener("change", clearResult);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      clearResult();
+      const file = input.files[0];
+      const keepPaths = paths.checked;
+      if (!file) {
+        return;
+      }
+
+      fields.disabled = true;
+      status.textContent = "Processing HAR…";
+      try {
+        const original = JSON.parse(await file.text());
+        const sanitized = sanitizeHar(original, keepPaths);
+        const count = sanitized.log.entries.length;
+        const skipped = original.log.entries.length - count;
+        const output = new Blob([JSON.stringify(sanitized)], {type: "application/json"});
+        link.href = URL.createObjectURL(output);
+        link.hidden = false;
+        status.textContent = `Sanitized ${count} requests. Skipped ${skipped} non-HTTP/WebSocket requests.`;
+      } catch {
+        status.textContent = "Could not sanitize this file. Select a valid HAR with at least one HTTP or WebSocket request.";
+      } finally {
+        fields.disabled = false;
+      }
+    });
+    fields.disabled = false;
+  </script>
+</body>
+</html>
