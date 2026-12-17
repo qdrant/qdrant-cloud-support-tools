@@ -16,8 +16,8 @@
       <fieldset disabled>
         <legend>Sanitize a HAR</legend>
         <p><label>HAR file <input id="har-file" type="file" accept=".har" required></label></p>
-        <p><label><input id="keep-paths" type="checkbox"> Keep URL paths for troubleshooting</label></p>
-        <p>Enable this only if you can review paths for credentials or private identifiers.</p>
+        <p><label><input id="hide-paths" type="checkbox"> Hide URL paths</label></p>
+        <p>URL paths are kept by default. Hide them if they contain credentials or private identifiers.</p>
         <button type="submit">Sanitize HAR</button>
       </fieldset>
     </form>
@@ -104,7 +104,7 @@
     const form = document.querySelector("form");
     const fields = form.querySelector("fieldset");
     const input = document.querySelector("#har-file");
-    const paths = document.querySelector("#keep-paths");
+    const hidePaths = document.querySelector("#hide-paths");
     const status = document.querySelector("#status");
     const link = document.querySelector("#download");
 
@@ -122,7 +122,7 @@
       event.preventDefault();
       clearResult();
       const file = input.files[0];
-      const keepPaths = paths.checked;
+      const keepPaths = !hidePaths.checked;
       if (!file) {
         return;
       }
