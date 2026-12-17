@@ -10,4 +10,4 @@ This repository contains a set of tools to help Qdrant Cloud users troubleshoot 
 
 ## Guides
 
-- [Capture a HAR](har-capture/README.md) - Capture and review a browser network trace for Qdrant Support.
+- [Collect browser diagnostics](har-capture/README.md) - Share a Console error or capture a HAR for Qdrant Support.

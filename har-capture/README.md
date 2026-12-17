@@ -1,8 +1,18 @@
-# Capture a HAR
+# Collect browser diagnostics
 
-A HAR (HTTP Archive) records browser network requests, responses, and timings. Qdrant Support can use it to investigate issues you reproduce in your browser.
+If you see an error in the browser Console, start with a screenshot and the time of the failure. Capture a HAR if Qdrant Support needs a network trace.
 
-## Chrome and Edge
+## Capture a Console error
+
+1. Open the Qdrant Cloud page where you see the issue. Right-click the page, choose **Inspect**, and select the **Console** tab.
+2. Reproduce the issue and take a screenshot of the relevant error. Crop or redact any credentials or customer data visible in the screenshot.
+3. Attach the screenshot to your Qdrant Support ticket and include the date and time of the failure with its time zone, for example `2026-12-17 10:45 UTC+01:00`.
+
+## Capture a HAR
+
+A HAR (HTTP Archive) records browser network requests, responses, and timings.
+
+### Chrome and Edge
 
 1. Open the Qdrant Cloud page where you see the issue. Right-click the page, choose **Inspect**, and select the **Network** tab.
 2. Click **Clear** in the Network toolbar to empty the list of recorded requests. If reproducing the issue involves a reload, navigation, or a redirect, turn on **Preserve log**.
@@ -12,7 +22,7 @@ A HAR (HTTP Archive) records browser network requests, responses, and timings. Q
 
 [Chrome DevTools](https://developer.chrome.com/docs/devtools/network/reference/#save-all-network-requests-to-a-har-file) · [Microsoft Edge DevTools](https://learn.microsoft.com/en-us/microsoft-edge/devtools/network/reference#save-all-network-requests-to-a-har-file)
 
-## Firefox and Safari
+### Firefox and Safari
 
 Firefox documents **Save All As HAR** and Safari documents **Export** in the **Network** panel. Treat these exports as sensitive. If you can reproduce the issue in Chrome or Edge, use the sanitized export there. For issues specific to Firefox or Safari, review and remove credentials and customer data from the HAR locally before sharing it.
 
