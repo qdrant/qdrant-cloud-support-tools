@@ -10,4 +10,4 @@ This repository contains a set of tools to help Qdrant Cloud users troubleshoot 
 
 ## Guides
 
-- [Collect browser diagnostics](har-capture/README.md) - Share a Console error or capture a HAR for Qdrant Support.
+- [Collect browser diagnostics](browser-diagnostics/README.md) - Share a Console error or capture a HAR for Qdrant Support.
